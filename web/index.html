@@ -5,53 +5,80 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Replica console</title>
   <meta name="description" content="Monitor and configure the replica hub-and-branch database sync engine.">
-  <link rel="icon" href="data:,">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="app.css">
+  <script src="theme.js"></script>
   <script src="app.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar__inner">
-      <a class="wordmark" href="#/overview" aria-label="Replica console, overview">replica</a>
-      <nav class="tabs" id="tabs" aria-label="Sections" hidden>
-        <a href="#/overview" data-tab="overview">Overview</a>
-        <a href="#/cluster" data-tab="cluster">Cluster</a>
-        <a href="#/tables" data-tab="tables">Tables</a>
-        <a href="#/settings" data-tab="settings">Settings</a>
-        <a href="#/maintenance" data-tab="maintenance">Maintenance</a>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" hidden>
+      <div class="sidebar__top">
+        <a class="brand" href="#/overview" aria-label="Replica console, overview">
+          <span class="brand__mark" data-icon="logo"></span>
+          <span class="brand__name">Replica</span>
+        </a>
+        <button type="button" class="icon-btn sidebar__close" id="drawer-close" aria-label="Close menu"><span data-icon="x"></span></button>
+      </div>
+      <nav class="nav" id="tabs" aria-label="Sections" hidden>
+        <a href="#/overview" data-tab="overview"><span data-icon="overview"></span><span>Overview</span></a>
+        <a href="#/cluster" data-tab="cluster"><span data-icon="cluster"></span><span>Cluster</span></a>
+        <a href="#/tables" data-tab="tables"><span data-icon="tables"></span><span>Tables</span></a>
+        <a href="#/settings" data-tab="settings"><span data-icon="settings"></span><span>Settings</span></a>
+        <a href="#/maintenance" data-tab="maintenance"><span data-icon="maintenance"></span><span>Maintenance</span></a>
       </nav>
-      <div class="topbar__end" id="topbar-end"></div>
+      <div class="sidebar__foot">
+        <div class="engine-card" id="engine-card" aria-live="polite"></div>
+        <div class="sidebar__actions">
+          <button type="button" class="icon-btn" id="theme-toggle"></button>
+          <button type="button" class="btn btn--ghost btn--sm" id="signout"><span data-icon="logout"></span>Sign out</button>
+        </div>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
+
+    <div class="main-col">
+      <header class="mobilebar" id="mobilebar" hidden>
+        <button type="button" class="icon-btn" id="drawer-open" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><span data-icon="menu"></span></button>
+        <a class="brand" href="#/overview"><span class="brand__mark" data-icon="logo"></span><span class="brand__name">Replica</span></a>
+        <span id="mobile-status"></span>
+      </header>
+      <div id="banners" class="banners" aria-live="polite"></div>
+      <main id="main" class="page">
+        <noscript>
+          <section class="card card--pad narrow">
+            <h1>Replica console</h1>
+            <p class="muted">This console runs in the browser and needs JavaScript. The sync engine keeps running without it; scripts can still read <code>GET /health</code> with the API key.</p>
+          </section>
+        </noscript>
+      </main>
     </div>
-  </header>
-
-  <div id="banners" class="banners" aria-live="polite"></div>
-
-  <main id="main" class="page">
-    <noscript>
-      <section class="panel narrow">
-        <h1>Replica console</h1>
-        <p class="muted">This console runs in the browser and needs JavaScript. The sync engine keeps running without it; scripts can still read <code>GET /health</code> with the API key.</p>
-      </section>
-    </noscript>
-  </main>
+  </div>
 
   <div id="savebar" class="savebar" hidden>
     <div class="savebar__inner">
+      <span class="savebar__dot" aria-hidden="true"></span>
       <p id="savebar-text">Unsaved changes</p>
       <div class="savebar__actions">
-        <button type="button" class="btn" id="discard">Discard</button>
+        <button type="button" class="btn btn--ghost" id="discard">Discard</button>
         <button type="button" class="btn" id="save">Save</button>
         <button type="button" class="btn btn--primary" id="save-restart">Save and restart</button>
       </div>
     </div>
   </div>
 
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
   <dialog id="confirm" class="dialog" aria-labelledby="confirm-title">
     <form method="dialog" class="dialog__body">
-      <h2 id="confirm-title">Confirm</h2>
-      <div id="confirm-text"></div>
+      <div class="dialog__head">
+        <span class="dialog__icon" id="confirm-icon" data-icon="alert"></span>
+        <h2 id="confirm-title">Confirm</h2>
+      </div>
+      <div id="confirm-text" class="dialog__text"></div>
       <div class="dialog__actions">
-        <button type="submit" class="btn" value="cancel">Cancel</button>
+        <button type="submit" class="btn btn--ghost" value="cancel">Cancel</button>
         <button type="submit" class="btn btn--primary" value="ok" id="confirm-ok">Run</button>
       </div>
     </form>

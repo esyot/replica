@@ -1,22 +1,71 @@
+/* Replica console design tokens. Every colour has a light and a dark value
+   (light-dark); the theme follows the system unless the user picks one,
+   which sets <html data-theme="light|dark"> (see theme.js). */
 :root {
-  color-scheme: dark;
-  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
-  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
-  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --color-error: oklch(72% 0.15 27); --color-success: oklch(76% 0.13 150);
-  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
-  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  --color-paper: oklch(17% 0.008 250); --color-paper-2: oklch(21% 0.009 250); --color-paper-3: oklch(13.5% 0.007 250);
-  --color-ink: oklch(95% 0.005 250); --color-ink-2: oklch(83% 0.008 250); --color-muted: oklch(71% 0.01 250);
-  --color-rule: oklch(31% 0.01 250); --color-rule-2: oklch(42% 0.012 250);
-  --color-accent: oklch(82% 0.15 80); --color-accent-ink: oklch(18% 0.04 75); --color-accent-soft: oklch(29% 0.05 80); --color-focus: oklch(82% 0.15 80);
-  --color-cool: oklch(77% 0.12 245); --color-cool-soft: oklch(29% 0.05 245);
-  --color-ok: oklch(76% 0.15 150); --color-ok-soft: oklch(24.5% 0.03 150); --color-bad: oklch(70% 0.17 25); --color-bad-soft: oklch(24.5% 0.035 25);
-  --font-display: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --font-body: var(--font-display);
-  --font-outlier: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
-  --radius-card: 10px; --radius-pill: 6px; --rule-hair: 1px;
-  --shadow-card: none;
-  --tracking-display: -0.03em; --display-weight: 500;
+  color-scheme: light dark;
+
+  /* surfaces */
+  --bg: light-dark(oklch(98.2% 0.004 260), oklch(16.5% 0.012 265));
+  --bg-sunken: light-dark(oklch(96% 0.006 260), oklch(13.5% 0.011 265));
+  --surface: light-dark(oklch(100% 0 0), oklch(20.5% 0.013 265));
+  --surface-2: light-dark(oklch(97.4% 0.005 260), oklch(23.5% 0.014 265));
+  --surface-hover: light-dark(oklch(96% 0.007 260), oklch(26% 0.015 265));
+  --sidebar: light-dark(oklch(97% 0.006 260), oklch(14.5% 0.012 265));
+
+  /* text */
+  --text: light-dark(oklch(23% 0.02 265), oklch(95% 0.006 265));
+  --text-2: light-dark(oklch(40% 0.02 265), oklch(82% 0.01 265));
+  --muted: light-dark(oklch(52% 0.018 265), oklch(68% 0.014 265));
+
+  /* lines */
+  --border: light-dark(oklch(91.5% 0.008 260), oklch(29% 0.014 265));
+  --border-strong: light-dark(oklch(85% 0.01 260), oklch(37% 0.016 265));
+
+  /* brand */
+  --accent: light-dark(oklch(54% 0.19 262), oklch(70% 0.15 258));
+  --accent-hover: light-dark(oklch(48% 0.19 262), oklch(76% 0.13 258));
+  --accent-ink: light-dark(oklch(99% 0 0), oklch(17% 0.03 262));
+  --accent-soft: light-dark(oklch(95% 0.03 262), oklch(28% 0.06 262));
+  --accent-text: light-dark(oklch(48% 0.19 262), oklch(78% 0.12 258));
+  --focus: light-dark(oklch(60% 0.19 262 / 0.45), oklch(72% 0.15 258 / 0.55));
+
+  /* states */
+  --ok: light-dark(oklch(56% 0.14 155), oklch(74% 0.15 155));
+  --ok-soft: light-dark(oklch(95.5% 0.04 155), oklch(26% 0.05 155));
+  --ok-text: light-dark(oklch(43% 0.11 155), oklch(80% 0.13 155));
+  --warn: light-dark(oklch(72% 0.15 70), oklch(80% 0.14 75));
+  --warn-soft: light-dark(oklch(96% 0.045 80), oklch(28% 0.05 75));
+  --warn-text: light-dark(oklch(48% 0.11 60), oklch(84% 0.12 80));
+  --bad: light-dark(oklch(58% 0.2 25), oklch(70% 0.17 25));
+  --bad-soft: light-dark(oklch(95.5% 0.03 25), oklch(27% 0.06 25));
+  --bad-text: light-dark(oklch(48% 0.18 25), oklch(80% 0.12 25));
+  --info: light-dark(oklch(58% 0.14 240), oklch(74% 0.12 240));
+  --info-soft: light-dark(oklch(95.5% 0.03 240), oklch(27% 0.05 240));
+  --info-text: light-dark(oklch(46% 0.13 240), oklch(80% 0.1 240));
+
+  /* terminal (same in both themes) */
+  --term-bg: oklch(17% 0.012 265);
+  --term-text: oklch(88% 0.01 265);
+  --term-muted: oklch(64% 0.014 265);
+
+  /* shadows */
+  --shadow-sm: 0 1px 2px light-dark(oklch(25% 0.02 265 / 0.06), oklch(0% 0 0 / 0.4));
+  --shadow-md: 0 1px 2px light-dark(oklch(25% 0.02 265 / 0.05), oklch(0% 0 0 / 0.35)), 0 4px 16px light-dark(oklch(25% 0.02 265 / 0.06), oklch(0% 0 0 / 0.35));
+  --shadow-lg: 0 2px 6px light-dark(oklch(25% 0.02 265 / 0.06), oklch(0% 0 0 / 0.4)), 0 16px 40px light-dark(oklch(25% 0.02 265 / 0.14), oklch(0% 0 0 / 0.55));
+
+  /* type */
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --fs-xs: 0.75rem; --fs-sm: 0.8125rem; --fs-md: 0.9375rem; --fs-lg: 1.0625rem; --fs-xl: 1.375rem; --fs-2xl: 1.75rem; --fs-3xl: 2.25rem;
+
+  /* space, radius, motion */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px; --sp-12: 48px;
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-full: 999px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --t-fast: 120ms; --t-med: 200ms;
+  --sidebar-w: 248px;
+  --control-h: 36px;
+  --z-sticky: 20; --z-drawer: 40; --z-toast: 60;
 }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
