@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Replica console</title>
+  <meta name="description" content="Monitor and configure the replica hub-and-branch database sync engine.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="wordmark" href="#/overview" aria-label="Replica console, overview">replica</a>
+      <nav class="tabs" id="tabs" aria-label="Sections" hidden>
+        <a href="#/overview" data-tab="overview">Overview</a>
+        <a href="#/cluster" data-tab="cluster">Cluster</a>
+        <a href="#/tables" data-tab="tables">Tables</a>
+        <a href="#/settings" data-tab="settings">Settings</a>
+        <a href="#/maintenance" data-tab="maintenance">Maintenance</a>
+      </nav>
+      <div class="topbar__end" id="topbar-end"></div>
+    </div>
+  </header>
+
+  <div id="banners" class="banners" aria-live="polite"></div>
+
+  <main id="main" class="page">
+    <noscript>
+      <section class="panel narrow">
+        <h1>Replica console</h1>
+        <p class="muted">This console runs in the browser and needs JavaScript. The sync engine keeps running without it; scripts can still read <code>GET /health</code> with the API key.</p>
+      </section>
+    </noscript>
+  </main>
+
+  <div id="savebar" class="savebar" hidden>
+    <div class="savebar__inner">
+      <p id="savebar-text">Unsaved changes</p>
+      <div class="savebar__actions">
+        <button type="button" class="btn" id="discard">Discard</button>
+        <button type="button" class="btn" id="save">Save</button>
+        <button type="button" class="btn btn--primary" id="save-restart">Save and restart</button>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="confirm" class="dialog" aria-labelledby="confirm-title">
+    <form method="dialog" class="dialog__body">
+      <h2 id="confirm-title">Confirm</h2>
+      <div id="confirm-text"></div>
+      <div class="dialog__actions">
+        <button type="submit" class="btn" value="cancel">Cancel</button>
+        <button type="submit" class="btn btn--primary" value="ok" id="confirm-ok">Run</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

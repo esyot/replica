@@ -158,26 +158,30 @@ async function setupPostgresTriggers(db, nodeId, table, pkCols, allColumns, toke
      INSERT INTO sym_change_log (table_name, operation, primary_key_val, row_data, node_source_id)
      VALUES (${lit(table)}, ${op}, pk_val, row_json, ${lit(nodeId)});`;
 
-  await db.raw(`DROP TRIGGER IF EXISTS ${trg} ON ${q(table)};`);
-  await db.raw(`DROP FUNCTION IF EXISTS ${fn}();`);
-  await db.raw(`
-    CREATE OR REPLACE FUNCTION ${fn}() RETURNS TRIGGER AS $$
-    DECLARE current_token TEXT; target_record RECORD; pk_val TEXT; row_json TEXT;
-    BEGIN
-      BEGIN current_token := current_setting('sym.sync_token', true);
-      EXCEPTION WHEN OTHERS THEN current_token := NULL; END;
-      IF current_token IS NULL OR current_token != ${lit(token)} THEN
-        IF TG_OP = 'UPDATE' AND ${pkDiffers} THEN
-          target_record := OLD; ${log("'DELETE'")}
+  // One transaction (PostgreSQL DDL is transactional): writes made while the
+  // trigger is being replaced are never left unlogged.
+  await db.transaction(async (trx) => {
+    await trx.raw(`DROP TRIGGER IF EXISTS ${trg} ON ${q(table)};`);
+    await trx.raw(`DROP FUNCTION IF EXISTS ${fn}();`);
+    await trx.raw(`
+      CREATE OR REPLACE FUNCTION ${fn}() RETURNS TRIGGER AS $$
+      DECLARE current_token TEXT; target_record RECORD; pk_val TEXT; row_json TEXT;
+      BEGIN
+        BEGIN current_token := current_setting('sym.sync_token', true);
+        EXCEPTION WHEN OTHERS THEN current_token := NULL; END;
+        IF current_token IS NULL OR current_token != ${lit(token)} THEN
+          IF TG_OP = 'UPDATE' AND ${pkDiffers} THEN
+            target_record := OLD; ${log("'DELETE'")}
+          END IF;
+          IF TG_OP = 'DELETE' THEN target_record := OLD; ELSE target_record := NEW; END IF;
+          ${log("TG_OP")}
         END IF;
-        IF TG_OP = 'DELETE' THEN target_record := OLD; ELSE target_record := NEW; END IF;
-        ${log("TG_OP")}
-      END IF;
-      RETURN NULL;
-    END; $$ LANGUAGE plpgsql;`);
-  await db.raw(
-    `CREATE TRIGGER ${trg} AFTER INSERT OR UPDATE OR DELETE ON ${q(table)} FOR EACH ROW EXECUTE FUNCTION ${fn}();`,
-  );
+        RETURN NULL;
+      END; $$ LANGUAGE plpgsql;`);
+    await trx.raw(
+      `CREATE TRIGGER ${trg} AFTER INSERT OR UPDATE OR DELETE ON ${q(table)} FOR EACH ROW EXECUTE FUNCTION ${fn}();`,
+    );
+  });
 }
 
 async function setupNodeTriggers(node) {

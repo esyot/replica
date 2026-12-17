@@ -8,7 +8,7 @@
  *   node node-copy.js --verify-fk
  *   node node-copy.js --verify-fk-orphans
  *
- * --verify compares EVERY row (MD5 of all columns) of every ALLOWED_TABLE and
+ * --verify compares EVERY row (SHA-256 of all columns) of every ALLOWED_TABLE and
  * also prints the sync lag in each direction: while events are still pending,
  * differences are expected and are not drift.
  *
@@ -42,6 +42,10 @@ for (const a of process.argv.slice(2)) {
     process.exit(2);
   }
 }
+if (!Number.isInteger(opts.maxReport) || opts.maxReport < 0) {
+  logger.error("--max-report must be a non-negative integer");
+  process.exit(2);
+}
 if (!opts.mode) {
   logger.error(
     "Mode required: --ping | --verify | --verify-fk | --verify-fk-orphans",
@@ -58,7 +62,7 @@ const rowsOf = (res) =>
 /* ------------------------------------------------------------------ */
 
 async function ping(nodes) {
-  const timeout = C.intEnv("CHECK_TIMEOUT_MS", 3000, { min: 500 });
+  const timeout = C.intSetting("CHECK_TIMEOUT_MS", 3000, { min: 500 });
   logger.info(`Pinging ${nodes.length} node(s) (timeout ${timeout}ms)\n`);
   const results = await Promise.all(
     nodes.map(async (n) => {
@@ -262,11 +266,13 @@ async function verifyFk(defs) {
 async function verifyFkOrphans(defs) {
   logger.info("Scanning for FK orphans\n");
   let total = 0;
+  let errors = 0;
   for (const d of defs) {
     logger.info(`[${d.id}]`);
     const n = open(d, {});
     try {
       let nodeOrphans = 0;
+      let nodeErrors = 0;
       for (const fk of await fkRows(n)) {
         try {
           const res = await n.db.raw(
@@ -291,22 +297,26 @@ async function verifyFkOrphans(defs) {
             nodeOrphans += cnt;
           }
         } catch (err) {
-          logger.debug(
-            `  skip ${fk.TABLE_NAME}.${fk.COLUMN_NAME}: ${err.message}`,
+          // a check that could not run is not a pass
+          nodeErrors++;
+          logger.warn(
+            `  NOT CHECKED ${fk.TABLE_NAME}.${fk.COLUMN_NAME}: ${err.message}`,
           );
         }
       }
-      if (!nodeOrphans) logger.info("  ✅ No orphans");
-      else logger.warn(`  Total: ${nodeOrphans}`);
+      if (nodeOrphans) logger.warn(`  Total: ${nodeOrphans}`);
+      if (nodeErrors) logger.warn(`  ${nodeErrors} FK(s) could not be checked`);
+      if (!nodeOrphans && !nodeErrors) logger.info("  ✅ No orphans");
       total += nodeOrphans;
+      errors += nodeErrors;
     } finally {
       await close(n);
     }
   }
-  logger.info(
-    total ? `\nResult: ${total} FK orphans` : "\nResult: no FK orphans ✅",
-  );
-  return total ? 1 : 0;
+  if (total) logger.info(`\nResult: ${total} FK orphans`);
+  if (errors) logger.info(`\nResult: ${errors} FK check(s) failed to run — incomplete`);
+  if (!total && !errors) logger.info("\nResult: no FK orphans ✅");
+  return total || errors ? 1 : 0;
 }
 
 /* ------------------------------------------------------------------ */

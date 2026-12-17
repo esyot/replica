@@ -9,7 +9,7 @@
  *   node repair.js --apply                  do it
  *   node repair.js --tables=a,b --branch=NODE_BRANCH_02
  *
- * For every table and branch it compares ALL rows (MD5 per row) with the hub:
+ * For every table and branch it compares ALL rows (SHA-256 per row) with the hub:
  *   • row missing on one side  -> copied to that side
  *       (skipped if either node's log holds a DELETE for it: a deletion that
  *        never propagated must not be undone — see --resurrect)
@@ -37,7 +37,7 @@ const { logger, ALLOWED_TABLES } = C;
 
 // Same-key-different-record guard and columns to leave alone, per table.
 // (Carried over from fix-drift.js; override with REPAIR_RULES_JSON.)
-const RULES = C.jsonEnv("REPAIR_RULES_JSON", {
+const RULES = C.jsonSetting("REPAIR_RULES_JSON", {
   identity: { customer: ["name"], sales_order: ["customer"] },
   ignore: { customer: ["address"], sales_order: ["customer", "date_ordered"] },
 });
@@ -55,6 +55,10 @@ for (const a of process.argv.slice(2)) {
     logger.error(`Unknown argument: ${a}`);
     process.exit(2);
   }
+}
+if (!Number.isInteger(ARGS.maxReport) || ARGS.maxReport < 0) {
+  logger.error("--max-report must be a non-negative integer");
+  process.exit(2);
 }
 if (ARGS.prefer && !["hub", "branch"].includes(ARGS.prefer)) {
   logger.error("--prefer must be hub or branch");
@@ -87,6 +91,8 @@ async function deletedKeys(node, table, pk) {
   const rows = await node.db("sym_change_log").where({ table_name: table, operation: "DELETE" }).distinct("primary_key_val");
   return new Set(rows.map((r) => C.keyString(C.keyTuple(r.primary_key_val, pk, table))));
 }
+
+const tsValue = (v) => (v instanceof Date ? v.getTime() : String(v));
 
 const pick = (row, cols) => Object.fromEntries(cols.filter((c) => c in row).map((c) => [c, row[c]]));
 
@@ -145,7 +151,11 @@ async function planPair(hub, br, table) {
         continue;
       }
       let winner = null;
-      if (hasTs && a.updated_at && b.updated_at && a.updated_at !== b.updated_at) winner = a.updated_at > b.updated_at ? "hub" : "branch";
+      // PostgreSQL returns timestamps as Date objects: compare by value, never
+      // by reference (two equal Dates are !==, which made every tie "branch").
+      const ta = tsValue(a.updated_at);
+      const tb = tsValue(b.updated_at);
+      if (hasTs && a.updated_at && b.updated_at && typeof ta === typeof tb && ta !== tb) winner = ta > tb ? "hub" : "branch";
       else if (ARGS.prefer) winner = ARGS.prefer;
       if (!winner) {
         plan.conflicts.push({ key: k, why: hasTs ? "same updated_at" : "no updated_at", cols: diffCols });
@@ -169,15 +179,21 @@ async function write(target, plan, bucket) {
   if (!bucket.inserts.length && !bucket.updates.length) return { inserted: 0, updated: 0 };
   for (const r of bucket.inserts) audit({ node: target.id, table, action: "insert", key: C.keyString(pk.map((c) => r[c])), after: r });
   for (const u of bucket.updates) audit({ node: target.id, table, action: "update", key: C.keyString(pk.map((c) => u.row[c])), cols: u.cols, before: u.before, after: u.row });
-  await target.db.transaction(async (trx) => {
-    const restore = await C.beginBypass(trx, target);
-    try {
-      await C.upsertRows(trx, target.client, table, pk, bucket.inserts, { ignore: true });
-      await C.upsertRows(trx, target.client, table, pk, bucket.updates.map((u) => u.row), { guard: true });
-    } finally {
-      await restore();
-    }
-  });
+  try {
+    await target.db.transaction(async (trx) => {
+      const restore = await C.beginBypass(trx, target);
+      try {
+        await C.upsertRows(trx, target.client, table, pk, bucket.inserts, { ignore: true });
+        await C.upsertRows(trx, target.client, table, pk, bucket.updates.map((u) => u.row), { guard: true });
+      } finally {
+        await restore();
+      }
+    });
+  } catch (err) {
+    // the entries above were written before the transaction: mark them void
+    audit({ node: target.id, table, action: "rollback", rows: bucket.inserts.length + bucket.updates.length, error: err.message });
+    throw err;
+  }
   return { inserted: bucket.inserts.length, updated: bucket.updates.length };
 }
 

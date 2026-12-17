@@ -1,2 +1,24 @@
 .env
 node_modules/
+.env.*
+*.log
+morning-report.txt
+backups/
+v1/backups/
+repair-logs/
+server.js.GOOD.*
+server.js.bak*
+
+# graphify extraction cache (graph.json / GRAPH_REPORT.md can be committed)
+graphify-out/cache/
+
+# replica configuration: database passwords, sync tokens, API key, admin hash
+config/
+# design-skill working files
+.hallmark/
+
+# AI tooling (local only)
+.rtk/
+graphify-out/
+.claude/
+CLAUDE.md

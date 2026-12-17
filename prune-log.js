@@ -19,7 +19,7 @@
 const C = require("./lib/common");
 const { logger } = C;
 
-const DAYS = C.intEnv("PRUNE_DAYS", 90, { min: 1 });
+const DAYS = C.intSetting("PRUNE_DAYS", 90, { min: 1 });
 const CHUNK = 5000;
 const APPLY = process.argv.includes("--apply");
 
@@ -64,10 +64,18 @@ async function main() {
           `[${n.id}] newest=${max} slowest-consumer-safe<=${wm} older-than-${DAYS}d eligible=${count}`,
         );
         if (!APPLY || !count) continue;
+        // PostgreSQL has no DELETE ... LIMIT (knex refuses to build it).
+        const deleteChunk = () =>
+          C.isPg(n.client)
+            ? n
+                .db("sym_change_log")
+                .whereIn("change_id", eligible().select("change_id").limit(CHUNK))
+                .del()
+            : eligible().limit(CHUNK).del();
         let total = 0;
         let d;
         do {
-          d = await eligible().limit(CHUNK).del();
+          d = await deleteChunk();
           total += d;
         } while (d === CHUNK);
         logger.info(`[${n.id}] pruned ${total} row(s)`);
